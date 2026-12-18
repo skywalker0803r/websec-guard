@@ -42,6 +42,23 @@ WebSec Guard 是依《Windows 原生完整版開發藍圖》建立的防禦導�
 
 若出現上述問題，啟動視窗會顯示錯誤訊息，可依訊息進行手動處理。
 
+若錯誤為「No runtime installed that matches 3.11」，表示 `py` 啟動器已存在，但沒有安裝對應的 Python 3.11 runtime。可先執行：
+
+```bat
+winget install --id Python.Python.3.11 -e --source winget
+py -0p
+```
+
+安裝後完全關閉再重新開啟終端機／檔案總管視窗，確認 `py -3.11 --version` 可執行後再雙擊 `start.bat`。啟動器也支援偵測其他可用的 Python 3.11+ runtime。
+
+若已經 clone 過此 repository，可更新啟動器修正：
+
+```bat
+git pull
+```
+
+若修改仍未出現，確認目前目錄是 repository 根目錄；必要時重新 clone。
+
 ## 設定
 
 Windows 一鍵啟動器會在首次啟動時自動產生隨機 API 金鑰。若 `.env` 中的 `API_KEY` 是空白或仍為 `change-this-api-key`，啟動器會使用高強度隨機值取代它，並產生 Dashboard 的執行期設定。已設定的自訂金鑰會保留。
