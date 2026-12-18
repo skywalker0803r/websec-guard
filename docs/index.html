@@ -50,12 +50,14 @@
     </section>
   </main>
 
+  <script src="./runtime-config.js"></script>
   <script>
     const $ = id => document.getElementById(id);
-    if (!localStorage.apiUrl) localStorage.apiUrl = "http://127.0.0.1:8000";
-    if (!localStorage.apiKey) localStorage.apiKey = "change-this-api-key";
-    $("apiUrl").value = localStorage.apiUrl || "http://127.0.0.1:8000";
-    $("apiKey").value = localStorage.apiKey || "change-this-api-key";
+    const runtimeConfig = window.WEBSEC_GUARD_CONFIG || {};
+    if (!localStorage.apiUrl) localStorage.apiUrl = runtimeConfig.apiUrl || "http://127.0.0.1:8000";
+    if (!localStorage.apiKey) localStorage.apiKey = runtimeConfig.apiKey || "";
+    $("apiUrl").value = localStorage.apiUrl || runtimeConfig.apiUrl || "http://127.0.0.1:8000";
+    $("apiKey").value = localStorage.apiKey || runtimeConfig.apiKey || "";
     $("save").onclick = () => {
       localStorage.apiUrl = $("apiUrl").value.replace(/\/$/, "");
       localStorage.apiKey = $("apiKey").value;

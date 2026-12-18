@@ -62,6 +62,13 @@ if errorlevel 1 (
 if not exist ".env" (
     copy /y ".env.example" ".env" >nul
 )
+echo Generating API key when needed...
+".venv\Scripts\python.exe" -c "import json,re,secrets; from pathlib import Path; p=Path('.env'); text=p.read_text(); m=re.search(r'(?m)^API_KEY=(.*)$', text); key=m.group(1).strip() if m else ''; text=text if m else 'API_KEY='+chr(10)+text; key=key if key and key!='change-this-api-key' else secrets.token_urlsafe(48); text=re.sub(r'(?m)^API_KEY=.*$', 'API_KEY='+key, text); p.write_text(text); Path('docs/runtime-config.js').write_text('window.WEBSEC_GUARD_CONFIG = ' + json.dumps({'apiUrl':'http://127.0.0.1:8000','apiKey':key}) + ';')"
+if errorlevel 1 (
+    echo [ERROR] Failed to prepare API key configuration.
+    pause
+    exit /b 1
+)
 
 echo [4/5] Starting API, worker, and dashboard...
 start "WebSec-API" cmd /k ""%CD%\.venv\Scripts\python.exe" -m uvicorn backend.main:app --host 127.0.0.1 --port 8000"

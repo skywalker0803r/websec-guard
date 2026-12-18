@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
+docs/runtime-config.js
 websec.db
 websec.db-shm
 websec.db-wal

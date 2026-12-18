@@ -20,6 +20,8 @@ WebSec Guard 是依《Windows 原生完整版開發藍圖》建立的防禦導�
 - 建立 `.venv`。
 - 安裝 `requirements.txt`。
 - 若 `.env` 不存在，複製 `.env.example` 為 `.env`。
+- 若 `.env` 的 API 金鑰為空白或仍為範例值，自動產生隨機金鑰並寫入 `.env`。
+- 為 Dashboard 建立不會提交至 Git 的 `docs/runtime-config.js`，讓本機前端使用相同 API 金鑰。
 - 啟動 API、SqliteHuey Thread Worker 與 Dashboard 靜態伺服器。
 - 開啟 `http://127.0.0.1:8080/`。
 
@@ -42,7 +44,9 @@ WebSec Guard 是依《Windows 原生完整版開發藍圖》建立的防禦導�
 
 ## 設定
 
-啟動前或啟動後請編輯 `.env`，至少修改 API 金鑰：
+Windows 一鍵啟動器會在首次啟動時自動產生隨機 API 金鑰。若 `.env` 中的 `API_KEY` 是空白或仍為 `change-this-api-key`，啟動器會使用高強度隨機值取代它，並產生 Dashboard 的執行期設定。已設定的自訂金鑰會保留。
+
+也可以自行設定：
 
 ```env
 API_KEY=請改成自己的強金鑰
@@ -53,7 +57,16 @@ TELEGRAM_CHAT_ID=
 CORS_ORIGINS=http://127.0.0.1:8080,http://localhost:8080
 ```
 
-Dashboard 的 API URL 與 API Key 儲存在瀏覽器 `localStorage`。請讓 Dashboard 的 API Key 與 `.env` 的 `API_KEY`一致。
+Dashboard 的 API URL 與 API Key 儲存在瀏覽器 `localStorage`。Windows 啟動器會透過 `docs/runtime-config.js` 提供與 `.env` 相同的金鑰；此執行期檔案不會提交至 Git。修改 `.env` 的自訂金鑰後需重新執行啟動器。
+
+若您直接以手動方式啟動且未執行啟動器，請確定已設定有效的 `API_KEY`，且 Dashboard 能取得對應金鑰。手動提供 `runtime-config.js` 時，可使用：
+
+```javascript
+window.WEBSEC_GUARD_CONFIG = {
+  apiUrl: "http://127.0.0.1:8000",
+  apiKey: "與 .env 相同的 API_KEY"
+};
+```
 
 `risk` 掃描包含需驗證所有權的高風隱功能；目標未通過 DNS TXT 所有權驗證時會回傳 `403 Forbidden`。
 
