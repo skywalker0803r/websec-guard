@@ -1,1 +1,127 @@
-# websec-guard
+# WebSec Guard
+
+WebSec Guard 是依《Windows 原生完整版開發藍圖》建立的防禦導向網站安全體檢與主機風險追蹤平台。
+
+後端使用 FastAPI、SQLite、SqliteHuey 與被動式掃描模組；前端為可部署至 GitHub Pages 的靜態 Dashboard。
+
+> 僅掃描您擁有或已取得明確授權的網站。包含連接埠盤點、敏感路徑檢查及其他風險掃描的功能，不得用於未授權測試。
+
+## Windows 一鍵啟動
+
+在 Windows 10/11 上：
+
+1. 下載或 clone 此 repository。
+2. 在 repository 根目錄雙擊 `start.bat`。
+3. 等待啟動器開啟 API、Worker、Dashboard 與瀏覽器。
+
+啟動器會嘗試：
+
+- 尋找 Python 3.11 或更新版本；缺少時嘗試透過 `winget` 安裝 Python 3.11。
+- 建立 `.venv`。
+- 安裝 `requirements.txt`。
+- 若 `.env` 不存在，複製 `.env.example` 為 `.env`。
+- 啟動 API、SqliteHuey Thread Worker 與 Dashboard 靜態伺服器。
+- 開啟 `http://127.0.0.1:8080/`。
+
+服務位址：
+
+- Dashboard：`http://127.0.0.1:8080/`
+- API：`http://127.0.0.1:8000`
+- API 文件：`http://127.0.0.1:8000/docs`
+
+首次啟動或重新安裝相依套件時可能需要數分鐘。關閉由啟動器開出的三個服務視窗即可停止服務。
+
+完全自動啟動仍可能受以下因素影響：
+
+- 沒有網際網路或無法使用 pip／winget。
+- Windows 未允許執行腳本、建立虛擬環境或安裝套件。
+- 防毒軟體、公司政策或系統權限阻擋。
+- `8000`、`8080` 埠號已被其他程式佔用。
+
+若出現上述問題，啟動視窗會顯示錯誤訊息，可依訊息進行手動處理。
+
+## 設定
+
+啟動前或啟動後請編輯 `.env`，至少修改 API 金鑰：
+
+```env
+API_KEY=請改成自己的強金鑰
+DATABASE_URL=sqlite:///./websec.db
+HUEY_DB_PATH=./huey_queue.db
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_CHAT_ID=
+CORS_ORIGINS=http://127.0.0.1:8080,http://localhost:8080
+```
+
+Dashboard 的 API URL 與 API Key 儲存在瀏覽器 `localStorage`。請讓 Dashboard 的 API Key 與 `.env` 的 `API_KEY`一致。
+
+`risk` 掃描包含需驗證所有權的高風隱功能；目標未通過 DNS TXT 所有權驗證時會回傳 `403 Forbidden`。
+
+## 手動啟動
+
+```bat
+py -3.11 -m venv .venv
+.venv\Scripts\activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+copy .env.example .env
+```
+
+然後開啟三個終端機：
+
+```bat
+.venv\Scripts\activate
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+```bat
+.venv\Scripts\activate
+.venv\Scripts\huey_consumer.exe backend.worker.huey -k thread -w 2
+```
+
+```bat
+.venv\Scripts\activate
+python -m http.server 8080 --directory docs
+```
+
+也可在 repository 根目錄執行 `scripts\run_local.bat`。
+
+## Linux／開發環境啟動
+
+```sh
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+另一個終端機啟動 Worker：
+
+```sh
+source .venv/bin/activate
+huey_consumer.py backend.worker.huey -k thread -w 2
+```
+
+第三個終端機提供 Dashboard：
+
+```sh
+python -m http.server 8080 --directory docs
+```
+
+## 測試
+
+```sh
+python -m pytest -q
+```
+
+目前的測試主要涵蓋 Anti-SSRF、URL 正規化及 Finding fingerprint 一致性；實際公開網站掃描、Windows 啟動流程、Telegram 通知及外部漏洞資料庫應另外在目標環境驗證。
+
+## 專案結構
+
+- `backend/`：FastAPI、資料庫、安全控制、Worker 與掃描器。
+- `docs/`：靜態 Dashboard。
+- `tests/`：pytest 測試。
+- `scripts/run_local.bat`：Windows 啟動程序。
+- `start.bat`：Repository 根目錄的一鍵啟動入口。
+- `DEVELOPMENT_BLUEPRINT.md`：原始開發藍圖。

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WebSec Guard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <main class="max-w-6xl mx-auto p-6">
+    <h1 class="text-3xl font-bold text-cyan-300">WebSec Guard</h1>
+    <p class="text-slate-400 mt-1">網站安全體檢與主機風險追蹤</p>
+
+    <section class="grid md:grid-cols-3 gap-3 mt-6">
+      <input id="apiUrl" class="rounded bg-slate-900 border border-slate-700 p-3" placeholder="API URL">
+      <input id="apiKey" type="password" class="rounded bg-slate-900 border border-slate-700 p-3" placeholder="API Key">
+      <button id="save" class="rounded bg-cyan-600 hover:bg-cyan-500 p-3">儲存設定</button>
+    </section>
+
+    <section class="grid md:grid-cols-4 gap-3 mt-6">
+      <input id="targetUrl" class="md:col-span-2 rounded bg-slate-900 border border-slate-700 p-3" placeholder="https://example.com">
+      <select id="profile" class="rounded bg-slate-900 border border-slate-700 p-3">
+        <option value="quick">Quick</option>
+        <option value="full">Full</option>
+        <option value="risk">Risk</option>
+      </select>
+      <button id="scan" class="rounded bg-emerald-600 hover:bg-emerald-500 p-3">開始掃描</button>
+    </section>
+
+    <section class="grid md:grid-cols-3 gap-4 mt-6">
+      <article class="bg-slate-900 rounded p-4">
+        <h2 class="text-slate-400">安全評分</h2>
+        <canvas id="scoreChart" class="mt-3"></canvas>
+        <div id="score" class="text-5xl font-bold text-center mt-3">—</div>
+      </article>
+      <article class="bg-slate-900 rounded p-4">
+        <h2 class="text-slate-400">主機淪陷風險</h2>
+        <div id="risk" class="text-4xl font-bold text-center mt-12">—</div>
+      </article>
+      <article class="bg-slate-900 rounded p-4">
+        <h2 class="text-slate-400">任務狀態</h2>
+        <pre id="status" class="text-sm text-slate-300 mt-3 whitespace-pre-wrap">等待操作</pre>
+      </article>
+    </section>
+
+    <section class="mt-6 bg-slate-900 rounded p-4">
+      <h2 class="text-xl font-semibold">Findings 與 Diff</h2>
+      <div id="findings" class="mt-3 space-y-2"></div>
+    </section>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    if (!localStorage.apiUrl) localStorage.apiUrl = "http://127.0.0.1:8000";
+    if (!localStorage.apiKey) localStorage.apiKey = "change-this-api-key";
+    $("apiUrl").value = localStorage.apiUrl || "http://127.0.0.1:8000";
+    $("apiKey").value = localStorage.apiKey || "change-this-api-key";
+    $("save").onclick = () => {
+      localStorage.apiUrl = $("apiUrl").value.replace(/\/$/, "");
+      localStorage.apiKey = $("apiKey").value;
+    };
+    let chart;
+    function drawScore(score) {
+      if (chart) chart.destroy();
+      chart = new Chart($("scoreChart"), {
+        type: "doughnut",
+        data: { labels: ["Score", "Remaining"], datasets: [{ data: [score || 0, 100 - (score || 0)], backgroundColor: ["#22d3ee", "#334155"] }] },
+        options: { plugins: { legend: { display: false } } }
+      });
+    }
+    async function api(path, options = {}) {
+      const response = await fetch(localStorage.apiUrl + path, {
+        ...options,
+        headers: { "X-API-Key": localStorage.apiKey, "Content-Type": "application/json", ...(options.headers || {}) }
+      });
+      if (!response.ok) throw new Error(await response.text());
+      return response.json();
+    }
+    async function poll(jobId) {
+      const data = await api("/api/v1/scans/" + jobId);
+      $("status").textContent = JSON.stringify({status: data.status, grade: data.grade, summary: data.summary_json}, null, 2);
+      if (data.status === "completed" || data.status === "failed") {
+        $("score").textContent = data.score ?? "—";
+        $("risk").textContent = (data.compromise_risk || "—").toUpperCase();
+        drawScore(data.score || 0);
+        $("findings").innerHTML = (data.findings || []).map(f => `
+          <div class="border border-slate-700 rounded p-3">
+            <b>${f.severity}</b> — ${f.title}<br><span class="text-slate-400">${f.location}</span>
+          </div>`).join("");
+        return;
+      }
+      setTimeout(() => poll(jobId), 1500);
+    }
+    $("scan").onclick = async () => {
+      try {
+        $("status").textContent = "提交中...";
+        const data = await api("/api/v1/scans", { method: "POST", body: JSON.stringify({url: $("targetUrl").value, profile: $("profile").value}) });
+        poll(data.id);
+      } catch (error) { $("status").textContent = error.message; }
+    };
+  </script>
+</body>
+</html>
