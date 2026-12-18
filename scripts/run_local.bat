@@ -7,8 +7,12 @@ echo [1/5] Checking Python...
 set "PYTHON_CMD="
 where py >nul 2>nul
 if not errorlevel 1 (
-    py -3.11 --version >nul 2>nul
-    if not errorlevel 1 set "PYTHON_CMD=py -3.11"
+    for %%V in (3.11 3.12 3.13 3.14) do (
+        if not defined PYTHON_CMD (
+            py -%%V -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)" >nul 2>nul
+            if not errorlevel 1 set "PYTHON_CMD=py -%%V"
+        )
+    )
 )
 if not defined PYTHON_CMD (
     where python >nul 2>nul
@@ -31,13 +35,20 @@ if not defined PYTHON_CMD (
         pause
         exit /b 1
     )
-    if exist "%LocalAppData%\Programs\Python\Python311\python.exe" (
-        set "PYTHON_CMD=%LocalAppData%\Programs\Python\Python311\python.exe"
-    ) else (
-        echo [ERROR] Python was installed but was not found. Close this window, reopen Windows, and run start.bat again.
-        pause
-        exit /b 1
+    set "PYTHON_CMD="
+    if exist "%LocalAppData%\Programs\Python\Python311\python.exe" set PYTHON_CMD="%LocalAppData%\Programs\Python\Python311\python.exe"
+    if not defined PYTHON_CMD if exist "%ProgramFiles%\Python311\python.exe" set PYTHON_CMD="%ProgramFiles%\Python311\python.exe"
+    if not defined PYTHON_CMD (
+        where python >nul 2>nul
+        if not errorlevel 1 python -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)" >nul 2>nul
+        if not errorlevel 1 set "PYTHON_CMD=python"
     )
+)
+if not defined PYTHON_CMD (
+    echo [ERROR] Python 3.11+ was installed or detected but could not be started.
+    echo Close this window, reopen Windows, and run start.bat again.
+    pause
+    exit /b 1
 )
 
 echo [2/5] Preparing virtual environment...
@@ -48,6 +59,11 @@ if not exist ".venv\Scripts\python.exe" (
         pause
         exit /b 1
     )
+)
+if not exist ".venv\Scripts\python.exe" (
+    echo [ERROR] .venv was created without a usable Python executable.
+    pause
+    exit /b 1
 )
 
 echo [3/5] Installing dependencies (first run may take a few minutes)...

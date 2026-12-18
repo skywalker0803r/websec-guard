@@ -16,7 +16,7 @@ WebSec Guard 是依《Windows 原生完整版開發藍圖》建立的防禦導�
 
 啟動器會嘗試：
 
-- 尋找 Python 3.11 或更新版本；缺少時嘗試透過 `winget` 安裝 Python 3.11。
+- 尋找 Python 3.11 或更新版本（包括可用的 `py -3.11` 至 `py -3.14`），並驗證執行檔確實可啟動；缺少時嘗試透過 `winget` 安裝 Python 3.11。
 - 建立 `.venv`。
 - 安裝 `requirements.txt`。
 - 若 `.env` 不存在，複製 `.env.example` 為 `.env`。
