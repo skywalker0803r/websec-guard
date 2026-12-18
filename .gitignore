@@ -8,3 +8,5 @@ websec.db
 websec.db-shm
 websec.db-wal
 huey_queue.db
+huey_queue.db-shm
+huey_queue.db-wal
